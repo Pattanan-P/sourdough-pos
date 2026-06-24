@@ -1,0 +1,570 @@
+\<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sourdough Story POS</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#fafaf5;color:#2c3e2b;min-height:100vh;display:flex;flex-direction:column}
+:root{
+  --bg-card:#ffffff;
+  --theme-green:#2d5a27;
+  --theme-green-light:#f0f5ee;
+  --theme-accent:#d4a373;
+  --text-main:#2c3e2b;
+  --text-sub:#6b7c65;
+  --border-color:#e1e5dd;
+  --danger:#c81e1e;
+  --danger-bg:#fde8e8;
+  --radius:10px;
+  --radius-lg:14px;
+}
+.pos-wrap{display:flex;flex-direction:column;min-height:100vh}
+.top-nav{display:flex;border-bottom:1px solid var(--border-color);background:var(--bg-card);position:sticky;top:0;z-index:100}
+.nav-btn{flex:1;padding:12px 2px;font-size:12px;font-weight:600;border:none;border-bottom:3px solid transparent;background:transparent;color:var(--text-sub);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:all 0.15s}
+.nav-btn i{font-size:20px}
+.nav-btn.active{color:var(--theme-green);border-bottom-color:var(--theme-green);background:var(--theme-green-light)}
+.badge{background:var(--danger);color:white;border-radius:10px;padding:1px 6px;font-size:11px;font-weight:bold;position:absolute;top:6px;right:22%}
+
+.page{display:none;padding:16px;flex:1;background:#fafaf5}
+.page.active{display:block}
+.page-title{font-size:15px;font-weight:700;color:var(--theme-green);margin-bottom:14px;border-left:4px solid var(--theme-green);padding-left:8px;display:flex;justify-content:space-between;align-items:center}
+
+/* Menu Grid */
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
+.menu-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-lg);overflow:hidden;cursor:pointer;transition:all 0.15s;position:relative;display:flex;flex-direction:column;box-shadow:0 2px 6px rgba(45,90,39,0.03)}
+.menu-card:active{transform:scale(0.97)}
+.menu-img-placeholder{width:100%;height:110px;background:#e1e5dd;display:flex;align-items:center;justify-content:center;color:var(--text-sub);font-size:28px;object-fit:cover}
+.menu-info{padding:12px;flex:1;display:flex;flex-direction:column;justify-content:space-between}
+.menu-name{font-size:13px;font-weight:600;color:var(--text-main);margin-bottom:6px;line-height:1.4}
+.menu-price{font-size:14px;font-weight:700;color:var(--theme-green)}
+.menu-qty-badge{position:absolute;top:8px;right:8px;background:var(--danger);color:white;border-radius:50%;width:24px;height:24px;font-size:12px;font-weight:bold;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 5px rgba(0,0,0,0.2)}
+.addon-tag{font-size:10px;background:#f0f5ee;color:#2d5a27;padding:2px 6px;border-radius:4px;display:inline-block;margin:2px 2px 0 0}
+
+/* Cart & Orders */
+.cart-empty, .sales-empty{text-align:center;padding:50px 16px;color:var(--text-sub);font-size:13px}
+.cart-item{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:12px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+.cart-item-info{flex:1;min-width:0}
+.cart-item-name{font-size:13px;font-weight:600;color:var(--text-main)}
+.cart-item-addons{font-size:11px;color:var(--theme-accent);margin-top:2px}
+.cart-item-sub{font-size:12px;font-weight:700;color:var(--theme-green);margin-top:4px}
+.qty-ctrl{display:flex;align-items:center;gap:8px}
+.qty-btn{width:30px;height:30px;border:1px solid var(--border-color);border-radius:6px;background:#f4f4ec;color:var(--text-main);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+.qty-num{font-size:14px;font-weight:700;min-width:20px;text-align:center}
+.cart-footer{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:16px;margin-top:12px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 4px 12px rgba(0,0,0,0.03);position:sticky;bottom:0}
+.send-btn{background:var(--theme-green);color:white;border:none;border-radius:var(--radius);padding:12px 20px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}
+
+/* Sales History & Reports */
+.report-box{background:var(--theme-green-light);border:1px solid var(--border-color);border-radius:var(--radius);padding:14px;margin-bottom:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.date-picker-wrap{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--theme-green)}
+.date-input{padding:8px 10px;border:1px solid var(--border-color);border-radius:6px;font-family:inherit;color:var(--text-main);outline:none;background:var(--bg-card)}
+.report-btn{background:var(--theme-green);color:white;border:none;padding:10px 16px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}
+
+.bill-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-lg);padding:16px;margin-bottom:12px}
+.bill-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px dashed var(--border-color)}
+.bill-id{font-size:13px;font-weight:700;color:var(--theme-green);font-family:monospace}
+.bill-time{font-size:12px;color:var(--text-sub)}
+.bill-actions{display:flex;gap:8px}
+.btn-icon{background:var(--danger-bg);color:var(--danger);border:none;padding:6px;border-radius:6px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+.bill-row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;color:var(--text-main)}
+.bill-row span:last-child{font-weight:600}
+.bill-row-addons{font-size:11px;color:var(--text-sub);padding-left:8px;margin-bottom:4px;margin-top:-2px}
+.bill-total{display:flex;justify-content:space-between;font-size:15px;font-weight:700;padding-top:10px;margin-top:8px;border-top:1px solid var(--border-color);color:var(--theme-green)}
+
+/* Modals (Admin & Addons) */
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:1000;align-items:center;justify-content:center;padding:16px}
+.modal.active{display:flex}
+.modal-content{background:var(--bg-card);width:100%;max-width:450px;border-radius:var(--radius-lg);overflow:hidden;display:flex;flex-direction:column;max-height:90vh}
+.modal-header{padding:16px;border-bottom:1px solid var(--border-color);display:flex;justify-content:space-between;align-items:center;font-weight:700;color:var(--theme-green);background:var(--theme-green-light)}
+.modal-close{background:none;border:none;font-size:22px;cursor:pointer;color:var(--text-sub)}
+.modal-body{padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.modal-footer{padding:12px 16px;border-top:1px solid var(--border-color);display:flex;justify-content:flex-end;gap:8px}
+
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group label{font-size:12px;font-weight:600;color:var(--text-sub)}
+.form-control{width:100%;padding:10px;border:1px solid var(--border-color);border-radius:6px;font-size:13px;outline:none;background:#fafaf5}
+.form-control:focus{border-color:var(--theme-green)}
+.addon-row{display:flex;gap:8px;margin-bottom:6px;align-items:center}
+.btn{border:none;padding:10px 16px;border-radius:6px;font-weight:600;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn-primary{background:var(--theme-green);color:white}
+.btn-danger{background:var(--danger-bg);color:var(--danger)}
+.btn-secondary{background:#e1e5dd;color:var(--text-main)}
+
+/* Admin List */
+.admin-item-row{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.admin-item-info{display:flex;align-items:center;gap:12px}
+.admin-item-img{width:45px;height:45px;border-radius:6px;object-fit:cover;background:#f0f5ee}
+</style>
+</head>
+<body>
+<div class="pos-wrap">
+  <div class="top-nav">
+    <button class="nav-btn active" onclick="showPage('menu',this)"><i class="ti ti-tools-kitchen-2"></i> เมนู</button>
+    <button class="nav-btn" style="position:relative;" onclick="showPage('order',this)">
+      <i class="ti ti-shopping-cart"></i> ตะกร้า
+      <span class="badge" id="cart-badge" style="display:none">0</span>
+    </button>
+    <button class="nav-btn" onclick="showPage('sales',this)"><i class="ti ti-receipt"></i> ประวัติขาย</button>
+    <button class="nav-btn" onclick="showPage('admin',this)"><i class="ti ti-settings"></i> ตั้งค่าเมนู</button>
+  </div>
+
+  <div class="page active" id="page-menu">
+    <div class="page-title">Sourdough เมนูสุขภาพ</div>
+    <div class="menu-grid" id="menu-grid"></div>
+  </div>
+
+  <div class="page" id="page-order">
+    <div class="page-title">รายการในตะกร้า</div>
+    <div id="cart-items"></div>
+    <div id="cart-footer-area"></div>
+  </div>
+
+  <div class="page" id="page-sales">
+    <div class="page-title">ประวัติการขาย และรายงาน</div>
+    <div class="report-box">
+      <div class="date-picker-wrap">
+        <span>ดูยอดวันที่:</span>
+        <input type="date" id="report-date" class="date-input" onchange="renderSales()">
+      </div>
+      <button class="report-btn" onclick="exportDailyReport()"><i class="ti ti-brand-line"></i> ส่งออกสรุปเข้า LINE</button>
+    </div>
+    <div id="sales-list"></div>
+  </div>
+
+  <div class="page" id="page-admin">
+    <div class="page-title">
+      จัดการหน้าเมนู
+      <button class="btn btn-primary" style="padding:6px 12px;font-size:12px;" onclick="openAddModal()"><i class="ti ti-plus"></i> เพิ่มเมนูใหม่</button>
+    </div>
+    <div id="admin-menu-list"></div>
+  </div>
+</div>
+
+<div class="modal" id="addon-modal">
+  <div class="modal-content" style="max-width:380px;">
+    <div class="modal-header">
+      <span id="addon-modal-title">เลือกตัวเลือกเพิ่มเติม</span>
+      <button class="modal-close" onclick="closeAddonModal()">&times;</button>
+    </div>
+    <div class="modal-body" id="addon-modal-options"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeAddonModal()">ยกเลิก</button>
+      <button class="btn btn-primary" id="addon-confirm-btn">เพิ่มลงตะกร้า</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="product-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <span id="modal-title-text">แก้ไขเมนูสินค้า</span>
+      <button class="modal-close" onclick="closeProductModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="form-item-id">
+      <div class="form-group">
+        <label>ชื่อเมนูสินค้า *</label>
+        <input type="text" id="form-item-name" class="form-control" placeholder="เช่น ทูน่าสลัดแซนวิช">
+      </div>
+      <div class="form-group">
+        <label>ราคาสินค้าหลัก (บาท) *</label>
+        <input type="number" id="form-item-price" class="form-control" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label>ลิงก์รูปภาพสินค้า (URL ถ้ามี)</label>
+        <input type="text" id="form-item-image" class="form-control" placeholder="https://.../image.jpg">
+      </div>
+      <div class="form-group" style="margin-top:8px;">
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>ตัวเลือกเพิ่มเติม / Add-on</span>
+          <button class="btn btn-secondary" style="padding:4px 8px;font-size:11px;" onclick="addFormAddonRow()"><i class="ti ti-plus"></i> เพิ่มวัตถุดิบ</button>
+        </label>
+        <div id="form-addons-container" style="margin-top:6px;"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeProductModal()">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="saveProductForm()">บันทึกข้อมูล</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ข้อมูลเมนูเริ่มต้น
+const DEFAULT_MENU = [
+  {id:1, name:'เนยถั่ว+กล้วย', price:69, image:'', addons:[]},
+  {id:2, name:'กรีกโยเกิร์ต+อโวคาโด', price:69, image:'', addons:[{name:'เพิ่มน้ำผึ้ง', price:10}]},
+  {id:3, name:'กรีกโยเกิร์ต+กล้วย', price:69, image:'', addons:[]},
+  {id:4, name:'อโวคาโด+ไข่ข้น+มายองเนส', price:69, image:'', addons:[{name:'เพิ่มชีส', price:15}]},
+  {id:5, name:'ทูน่า+อโวคาโด+มายองเนส', price:79, image:'', addons:[]},
+  {id:6, name:'อโวคาโด+ไข่ต้ม', price:69, image:'', addons:[]},
+  {id:7, name:'กรีกโยเกิร์ต+กราโนล่า', price:69, image:'', addons:[]},
+  {id:8, name:'ซาวร์โด+โยเกิร์ต', price:59, image:'', addons:[]},
+  {id:9, name:'ทูน่า+ผักสลัด', price:79, image:'', addons:[{name:'เพิ่มไข่ต้ม', price:12}]}
+];
+
+// ดึงข้อมูลจากเครื่อง (ตั้งชื่อตัวแปรใหม่เพื่อป้องกันข้อมูลเก่าตีกัน)
+let MENU = JSON.parse(localStorage.getItem('sourdough_menu_v2')) || DEFAULT_MENU;
+let cart = []; // ใช้ Array เพื่อรองรับ Addons
+let sales = JSON.parse(localStorage.getItem('sourdough_sales_v2')) || [];
+let billCounter = parseInt(localStorage.getItem('sourdough_bill_cnt_v2')) || 1;
+
+// 🟢 แก้บั๊ก Timezone: ฟังก์ชันหาวันที่ปัจจุบันตามเวลาเครื่อง (Local Time)
+function getLocalDateKey(targetDate = new Date()) {
+  const yyyy = targetDate.getFullYear();
+  const mm = String(targetDate.getMonth() + 1).padStart(2, '0');
+  const dd = String(targetDate.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+// ตั้งค่าวันที่เริ่มต้นใน Input
+document.getElementById('report-date').value = getLocalDateKey();
+
+function pad(n){ return String(n).padStart(3, '0'); }
+function makeBillId(){
+  const d = new Date();
+  const yy = String(d.getFullYear()).slice(2);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return yy + mm + dd + pad(billCounter);
+}
+
+function cartTotal(){
+  return cart.reduce((sum, c) => {
+    const addCost = c.addons.reduce((aSum, a) => aSum + a.price, 0);
+    return sum + (c.price + addCost) * c.qty;
+  }, 0);
+}
+function cartCount(){ return cart.reduce((sum, c) => sum + c.qty, 0); }
+
+// ----- ส่วนหน้าเมนูและการสั่งซื้อ -----
+function renderMenu(){
+  document.getElementById('menu-grid').innerHTML = MENU.map(m => {
+    const qtyInCart = cart.filter(c => c.id === m.id).reduce((s, c) => s + c.qty, 0);
+    const badgeHtml = qtyInCart > 0 ? `<div class="menu-qty-badge">${qtyInCart}</div>` : '';
+    const imgHtml = m.image ? `<img src="${m.image}" class="menu-img-placeholder">` : `<div class="menu-img-placeholder"><i class="ti ti-photo"></i></div>`;
+    const addonsHtml = m.addons && m.addons.length > 0 ? `<div>${m.addons.map(a => `<span class="addon-tag">+${a.name}</span>`).join('')}</div>` : '';
+    
+    return `
+      <div class="menu-card" onclick="handleMenuClick(${m.id})">
+        ${badgeHtml}
+        ${imgHtml}
+        <div class="menu-info">
+          <div>
+            <div class="menu-name">${m.name}</div>
+            ${addonsHtml}
+          </div>
+          <div class="menu-price" style="margin-top:8px;">฿${m.price}</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function handleMenuClick(id){
+  const item = MENU.find(x => x.id === id);
+  if(!item) return;
+  if(item.addons && item.addons.length > 0){
+    openAddonModal(item);
+  } else {
+    addItemToCart(item, []);
+  }
+}
+
+function openAddonModal(item){
+  document.getElementById('addon-modal-title').textContent = item.name;
+  const optionsDiv = document.getElementById('addon-modal-options');
+  optionsDiv.innerHTML = item.addons.map((a, idx) => `
+    <label style="display:flex;justify-content:space-between;align-items:center;background:var(--bg-card);border:1px solid var(--border-color);padding:12px;border-radius:8px;margin-bottom:8px;cursor:pointer;">
+      <span><input type="checkbox" class="addon-checkbox" data-name="${a.name}" data-price="${a.price}" style="margin-right:8px;transform:scale(1.2);"> ${a.name}</span>
+      <span style="font-weight:700;color:var(--theme-green);">+฿${a.price}</span>
+    </label>
+  `).join('');
+  
+  document.getElementById('addon-confirm-btn').onclick = function(){
+    const selectedAddons = [];
+    document.querySelectorAll('.addon-checkbox:checked').forEach(cb => {
+      selectedAddons.push({ name: cb.getAttribute('data-name'), price: parseFloat(cb.getAttribute('data-price')) });
+    });
+    addItemToCart(item, selectedAddons);
+    closeAddonModal();
+  };
+  document.getElementById('addon-modal').classList.add('active');
+}
+function closeAddonModal(){ document.getElementById('addon-modal').classList.remove('active'); }
+
+function addItemToCart(item, selectedAddons){
+  const addonKey = selectedAddons.map(a => a.name).sort().join('|');
+  const existingIdx = cart.findIndex(c => c.id === item.id && c.addonKey === addonKey);
+  
+  if(existingIdx > -1) {
+    cart[existingIdx].qty++;
+  } else {
+    cart.push({
+      cartId: Date.now().toString(),
+      id: item.id, name: item.name, price: item.price,
+      addons: selectedAddons, addonKey: addonKey, qty: 1
+    });
+  }
+  updateAll();
+}
+
+function changeCartQty(cartId, delta){
+  const idx = cart.findIndex(c => c.cartId === cartId);
+  if(idx === -1) return;
+  cart[idx].qty += delta;
+  if(cart[idx].qty <= 0) cart.splice(idx, 1);
+  updateAll();
+}
+
+function updateAll(){
+  renderMenu();
+  renderCart();
+  renderAdminMenu();
+  const cnt = cartCount();
+  const badge = document.getElementById('cart-badge');
+  badge.textContent = cnt;
+  badge.style.display = cnt > 0 ? 'flex' : 'none';
+}
+
+function renderCart(){
+  const container = document.getElementById('cart-items');
+  const footerArea = document.getElementById('cart-footer-area');
+  
+  if(!cart.length){
+    container.innerHTML = '<div class="cart-empty"><i class="ti ti-shopping-cart-off" style="font-size:32px;margin-bottom:8px;display:block"></i>ยังไม่มีสินค้าในตะกร้า</div>';
+    footerArea.innerHTML = ''; return;
+  }
+  
+  container.innerHTML = cart.map(c => {
+    const addCost = c.addons.reduce((s, a) => s + a.price, 0);
+    const addonsStr = c.addons.length > 0 ? `เพิ่ม: ${c.addons.map(a=>`${a.name}`).join(', ')}` : '';
+    return `
+      <div class="cart-item">
+        <div class="cart-item-info">
+          <div class="cart-item-name">${c.name}</div>
+          <div class="cart-item-addons">${addonsStr}</div>
+          <div class="cart-item-sub">฿${c.price + addCost} × ${c.qty} = ฿${(c.price + addCost) * c.qty}</div>
+        </div>
+        <div class="qty-ctrl">
+          <button class="qty-btn" onclick="changeCartQty('${c.cartId}', -1)">−</button>
+          <span class="qty-num">${c.qty}</span>
+          <button class="qty-btn" onclick="changeCartQty('${c.cartId}', 1)">+</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+  
+  footerArea.innerHTML = `
+    <div class="cart-footer">
+      <div><div style="font-size:12px;color:var(--text-sub)">ยอดรวมสุทธิ</div>
+      <div style="font-size:22px;font-weight:800;color:var(--theme-green)">฿${cartTotal()}</div></div>
+      <button class="send-btn" onclick="sendOrder()"><i class="ti ti-check"></i> บันทึกออเดอร์</button>
+    </div>
+  `;
+}
+
+function sendOrder(){
+  if(!cart.length) return;
+  const now = new Date();
+  const billData = {
+    billId: makeBillId(),
+    time: now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}),
+    dateKey: getLocalDateKey(now), // ใช้เวลา Local ป้องกันบิลข้ามวัน
+    items: [...cart],
+    total: cartTotal()
+  };
+  
+  sales.unshift(billData);
+  billCounter++;
+  localStorage.setItem('sourdough_sales_v2', JSON.stringify(sales));
+  localStorage.setItem('sourdough_bill_cnt_v2', billCounter.toString());
+  
+  cart = []; updateAll(); renderSales();
+  showPage('sales', document.querySelectorAll('.nav-btn')[2]);
+}
+
+// ----- ส่วนบิลประวัติขาย & สรุปยอด -----
+function renderSales(){
+  const el = document.getElementById('sales-list');
+  const filterDate = document.getElementById('report-date').value;
+  const filteredSales = sales.filter(s => s.dateKey === filterDate);
+  
+  if(!filteredSales.length){
+    el.innerHTML = '<div class="sales-empty"><i class="ti ti-receipt-off" style="font-size:32px;margin-bottom:8px;display:block"></i>ไม่มีบิลรายการขายในวันที่เลือก</div>';
+    return;
+  }
+  
+  el.innerHTML = filteredSales.map(s => `
+    <div class="bill-card">
+      <div class="bill-header">
+        <div>
+          <div class="bill-id">BillNo ${s.billId}</div>
+          <div class="bill-time"><i class="ti ti-clock"></i> ${s.time} น.</div>
+        </div>
+        <div class="bill-actions">
+          <button class="btn-icon" onclick="deleteBill('${s.billId}')" title="ลบบิลนี้"><i class="ti ti-trash"></i></button>
+        </div>
+      </div>
+      ${s.items.map(it => {
+        const addCost = it.addons.reduce((su, a)=> su+a.price, 0);
+        const addStr = it.addons.length > 0 ? `<div class="bill-row-addons">+ ${it.addons.map(a=>a.name).join(', ')}</div>` : '';
+        return `
+          <div class="bill-row"><span>${it.name} × ${it.qty}</span><span>฿${(it.price + addCost) * it.qty}</span></div>
+          ${addStr}
+        `;
+      }).join('')}
+      <div class="bill-total"><span>ยอดรวม</span><span>฿${s.total}</span></div>
+    </div>
+  `).join('');
+}
+
+// ลบบิลที่เลือก
+function deleteBill(targetBillId){
+  if(confirm('ต้องการลบบิล ' + targetBillId + ' นี้ออกใช่หรือไม่?\n(ยอดบิลนี้จะถูกลบและไม่นำไปคิดรวมในสรุปรายวัน)')){
+    sales = sales.filter(s => s.billId !== targetBillId);
+    localStorage.setItem('sourdough_sales_v2', JSON.stringify(sales));
+    renderSales();
+  }
+}
+
+function exportDailyReport(){
+  const filterDate = document.getElementById('report-date').value;
+  const filteredSales = sales.filter(s => s.dateKey === filterDate);
+  if(!filteredSales.length){ alert('ไม่มีบิลในวันนี้ให้ส่งออกครับ'); return; }
+  
+  let grandTotal = 0, menuSummary = {};
+  filteredSales.forEach(bill => {
+    grandTotal += bill.total;
+    bill.items.forEach(item => {
+      const addStr = item.addons.length > 0 ? ` (+${item.addons.map(a=>a.name).join(',')})` : '';
+      const fullName = item.name + addStr;
+      if(!menuSummary[fullName]) menuSummary[fullName] = 0;
+      menuSummary[fullName] += item.qty;
+    });
+  });
+  
+  const dParts = filterDate.split('-');
+  const displayDate = `${dParts[2]}/${dParts[1]}/${dParts[0]}`;
+  
+  let reportText = `🍞 *สรุปยอดขาย Sourdough*\n📅 วันที่: ${displayDate}\n----------------------\n`;
+  reportText += `🧾 จำนวนบิลทั้งหมด: ${filteredSales.length} บิล\n\n`;
+  for(const [name, qty] of Object.entries(menuSummary)){ reportText += `• ${name}: ${qty} ชิ้น\n`; }
+  reportText += `----------------------\n💰 *ยอดขายสุทธิ: ฿${grandTotal}*`;
+  
+  navigator.clipboard.writeText(reportText).then(() => {
+    window.location.href = `https://line.me/R/msg/text/?${encodeURIComponent(reportText)}`;
+  }).catch(() => {
+    window.location.href = `https://line.me/R/msg/text/?${encodeURIComponent(reportText)}`;
+  });
+}
+
+// ----- ส่วนการตั้งค่าหน้าบ้าน (Admin) -----
+function renderAdminMenu(){
+  document.getElementById('admin-menu-list').innerHTML = MENU.map(m => {
+    const imgTag = m.image ? `<img src="${m.image}" class="admin-item-img">` : `<div class="admin-item-img" style="display:flex;align-items:center;justify-content:center;color:#999"><i class="ti ti-photo"></i></div>`;
+    return `
+      <div class="admin-item-row">
+        <div class="admin-item-info">
+          ${imgTag}
+          <div>
+            <div style="font-weight:600;font-size:13px">${m.name}</div>
+            <div style="color:var(--theme-green);font-size:12px;font-weight:700">฿${m.price}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-secondary" style="padding:6px 10px;font-size:12px" onclick="openEditModal(${m.id})"><i class="ti ti-pencil"></i></button>
+          <button class="btn btn-danger" style="padding:6px 10px;font-size:12px" onclick="deleteMenuItem(${m.id})"><i class="ti ti-trash"></i></button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openAddModal(){
+  document.getElementById('modal-title-text').textContent = "เพิ่มเมนูใหม่";
+  document.getElementById('form-item-id').value = "";
+  document.getElementById('form-item-name').value = "";
+  document.getElementById('form-item-price').value = "";
+  document.getElementById('form-item-image').value = "";
+  document.getElementById('form-addons-container').innerHTML = "";
+  document.getElementById('product-modal').classList.add('active');
+}
+
+function openEditModal(id){
+  const m = MENU.find(x => x.id === id);
+  if(!m) return;
+  document.getElementById('modal-title-text').textContent = "แก้ไขเมนู";
+  document.getElementById('form-item-id').value = m.id;
+  document.getElementById('form-item-name').value = m.name;
+  document.getElementById('form-item-price').value = m.price;
+  document.getElementById('form-item-image').value = m.image || "";
+  
+  const container = document.getElementById('form-addons-container');
+  container.innerHTML = "";
+  if(m.addons) m.addons.forEach(a => addFormAddonRow(a.name, a.price));
+  document.getElementById('product-modal').classList.add('active');
+}
+
+function addFormAddonRow(name = "", price = ""){
+  const div = document.createElement('div');
+  div.className = 'addon-row';
+  div.innerHTML = `
+    <input type="text" placeholder="ชื่อวัตถุดิบ" class="form-control form-addon-name" value="${name}" style="flex:2;">
+    <input type="number" placeholder="ราคา" class="form-control form-addon-price" value="${price}" style="flex:1;">
+    <button class="btn btn-danger" style="padding:8px 10px;" onclick="this.parentElement.remove()"><i class="ti ti-trash"></i></button>
+  `;
+  document.getElementById('form-addons-container').appendChild(div);
+}
+
+function closeProductModal(){ document.getElementById('product-modal').classList.remove('active'); }
+
+function saveProductForm(){
+  const idVal = document.getElementById('form-item-id').value;
+  const nameVal = document.getElementById('form-item-name').value.trim();
+  const priceVal = parseFloat(document.getElementById('form-item-price').value);
+  const imgVal = document.getElementById('form-item-image').value.trim();
+  
+  if(!nameVal || isNaN(priceVal)){ alert('กรุณากรอกชื่อและราคาให้ครบครับ'); return; }
+  
+  const addons = [];
+  document.querySelectorAll('.addon-row').forEach(r => {
+    const aName = r.querySelector('.form-addon-name').value.trim();
+    const aPrice = parseFloat(r.querySelector('.form-addon-price').value);
+    if(aName && !isNaN(aPrice)) addons.push({name: aName, price: aPrice});
+  });
+  
+  if(idVal){
+    const idx = MENU.findIndex(x => x.id == idVal);
+    if(idx > -1) MENU[idx] = {id: parseInt(idVal), name: nameVal, price: priceVal, image: imgVal, addons: addons};
+  } else {
+    const newId = MENU.length > 0 ? Math.max(...MENU.map(x=>x.id)) + 1 : 1;
+    MENU.push({id: newId, name: nameVal, price: priceVal, image: imgVal, addons: addons});
+  }
+  
+  localStorage.setItem('sourdough_menu_v2', JSON.stringify(MENU));
+  updateAll(); closeProductModal();
+}
+
+function deleteMenuItem(id){
+  if(confirm('ยืนยันลบเมนูนี้?')){
+    MENU = MENU.filter(x => x.id !== id);
+    localStorage.setItem('sourdough_menu_v2', JSON.stringify(MENU));
+    updateAll();
+  }
+}
+
+// ควบคุมการเปลี่ยนหน้า
+function showPage(name, btn){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// โหลดครั้งแรก
+updateAll(); renderSales();
+</script>
+</body>
+</html>
